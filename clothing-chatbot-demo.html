@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Clothing Chatbot Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+Myanmar:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8fa; --ink:#14181d; --muted:#5c6773;
+    --line:#d9dfe6; --accent:#e4572e; --accent-ink:#ffffff; --teal:#0e7c7b;
+    --bot:#ffffff; --chatbg:#e8edf1; --shadow:0 24px 60px rgba(20,24,29,.18);
+    --good:#177245; --warn:#b45309;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101418; --surface:#1a2027; --surface2:#222a33; --ink:#f2f4f6; --muted:#a7b2bd;
+      --line:#2e3843; --accent:#ff7a4d; --accent-ink:#1a120c; --teal:#3ec6c2;
+      --bot:#232c36; --chatbg:#151b21; --shadow:0 24px 60px rgba(0,0,0,.5);
+      --good:#4ade80; --warn:#fbbf24;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans Myanmar", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    line-height:1.65;
+  }
+  button,input{font:inherit}
+  button{cursor:pointer}
+  .layout{
+    max-width:1180px; margin:0 auto; padding:30px 22px 44px;
+    display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:44px; align-items:start;
+  }
+  /* ---------- left / pitch side ---------- */
+  .kicker{font-family:Archivo,sans-serif; font-weight:800; letter-spacing:.14em; font-size:.72rem; color:var(--accent); text-transform:uppercase}
+  h1{font-size:clamp(1.9rem,4.4vw,3rem); line-height:1.5; margin:.35rem 0 .6rem; font-weight:800}
+  h1 .hl{color:var(--accent)}
+  .sub{color:var(--muted); max-width:34rem; margin:0 0 1.4rem; font-size:1.02rem}
+  .features{border-top:1px solid var(--line)}
+  .feature{
+    width:100%; display:flex; gap:14px; align-items:flex-start; text-align:left;
+    background:none; border:0; border-bottom:1px solid var(--line);
+    padding:15px 6px; min-height:56px; color:var(--ink); border-radius:0;
+  }
+  .feature:hover{background:var(--surface2)}
+  .feature .num{
+    font-family:Archivo,sans-serif; font-weight:800; font-size:.8rem; color:var(--teal);
+    border:1.5px solid var(--teal); border-radius:999px; width:30px; height:30px; flex:0 0 30px;
+    display:grid; place-items:center; margin-top:2px;
+  }
+  .feature b{display:block; font-size:1rem}
+  .feature span{color:var(--muted); font-size:.92rem; display:block}
+  .feature .go{margin-left:auto; color:var(--accent); font-weight:700; flex:0 0 auto; padding-top:4px}
+  .crm{
+    margin-top:26px; background:var(--surface); border:1px solid var(--line);
+    border-radius:18px; padding:18px 20px;
+  }
+  .crm-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .crm-head h2{font-size:1.05rem; margin:0}
+  .pill{
+    margin-left:auto; font-size:.8rem; font-weight:700; padding:3px 12px; border-radius:999px;
+    background:var(--surface2); border:1px solid var(--line); color:var(--muted);
+  }
+  .pill.live{color:var(--good); border-color:var(--good)}
+  .crm-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; margin-top:14px}
+  .crm-grid dt{font-size:.78rem; color:var(--muted); margin:0}
+  .crm-grid dd{margin:0; font-weight:600; font-size:.95rem; word-break:break-word}
+  .note{color:var(--muted); font-size:.86rem; margin-top:16px}
+  /* ---------- phone / chat ---------- */
+  .phone{
+    position:sticky; top:20px; background:var(--surface); border:1px solid var(--line);
+    border-radius:30px; box-shadow:var(--shadow); overflow:hidden;
+    display:flex; flex-direction:column;
+    height:min(780px, calc(100dvh - 40px)); min-height:540px;
+  }
+  .chat-head{
+    display:flex; align-items:center; gap:12px; padding:14px 16px;
+    border-bottom:1px solid var(--line); background:var(--surface);
+  }
+  .avatar{
+    width:44px; height:44px; border-radius:50%; flex:0 0 44px;
+    background:var(--accent); color:#fff; display:grid; place-items:center;
+    font-family:Archivo,sans-serif; font-weight:800; font-size:1.15rem;
+  }
+  .chat-head .name{font-weight:800; line-height:1.5; white-space:nowrap}
+  .chat-head .status{font-size:.82rem; color:var(--good); line-height:1.35}
+  .reset{
+    margin-left:auto; background:var(--surface2); color:var(--ink); border:1px solid var(--line);
+    border-radius:999px; padding:6px 14px; min-height:36px; font-weight:600; font-size:.88rem;
+    white-space:nowrap; flex:0 0 auto;
+  }
+  .log{
+    flex:1; overflow-y:auto; padding:18px 14px 8px; background:var(--chatbg);
+    background-image:radial-gradient(var(--line) 1px, transparent 1px); background-size:22px 22px;
+    display:flex; flex-direction:column; gap:10px; scroll-behavior:smooth;
+  }
+  .row{display:flex; max-width:100%}
+  .row.me{justify-content:flex-end}
+  .bubble{
+    max-width:84%; padding:10px 14px; border-radius:18px; font-size:.96rem;
+    background:var(--bot); border:1px solid var(--line); border-bottom-left-radius:6px;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .row.me .bubble{background:var(--accent); color:var(--accent-ink); border-color:transparent; border-radius:18px; border-bottom-right-radius:6px}
+  .bubble img{max-width:200px; width:100%; border-radius:12px; display:block}
+  .typing{display:inline-flex; gap:5px; padding:14px 16px}
+  .typing i{width:7px; height:7px; border-radius:50%; background:var(--muted); animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+  @media (prefers-reduced-motion: reduce){ .typing i{animation:none} html{scroll-behavior:auto} .log{scroll-behavior:auto} }
+  /* product / detail / summary cards inside chat */
+  .card{
+    width:min(330px,92%); background:var(--surface); border:1px solid var(--line);
+    border-radius:18px; overflow:hidden; border-bottom-left-radius:6px;
+  }
+  .card .art{background:var(--surface2); display:grid; place-items:center; padding:10px 0 2px}
+  .card .art svg{width:170px; height:136px}
+  .card .body{padding:12px 16px 16px}
+  .card h3{margin:0 0 2px; font-size:1rem; line-height:1.45}
+  .price{font-weight:800; color:var(--accent); font-size:1.05rem}
+  .meta{color:var(--muted); font-size:.87rem}
+  .stock-ok{color:var(--good); font-weight:700}
+  .stock-low{color:var(--warn); font-weight:700}
+  .stock-out{color:var(--accent); font-weight:700}
+  .card .actions{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .btn{
+    border-radius:999px; padding:8px 18px; min-height:40px; font-weight:700; font-size:.92rem;
+    border:1.5px solid var(--accent); background:var(--accent); color:var(--accent-ink);
+  }
+  .btn.ghost{background:transparent; color:var(--accent)}
+  .btn.teal{background:var(--teal); border-color:var(--teal); color:#fff}
+  .lbl{font-size:.82rem; color:var(--muted); font-weight:700; margin:12px 0 6px}
+  .swatches{display:flex; gap:8px; flex-wrap:wrap}
+  .sw{
+    width:38px; height:38px; border-radius:50%; border:2px solid var(--line); padding:0; position:relative;
+  }
+  .sw[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 2px var(--surface), 0 0 0 4px var(--accent)}
+  .sizes{display:flex; gap:8px; flex-wrap:wrap}
+  .size{
+    min-width:46px; min-height:40px; padding:6px 10px; border-radius:12px; font-weight:700;
+    border:1.5px solid var(--line); background:var(--surface); color:var(--ink);
+  }
+  .size[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  .size:disabled{opacity:.38; text-decoration:line-through; cursor:not-allowed}
+  .qty{display:inline-flex; align-items:center; gap:4px; border:1.5px solid var(--line); border-radius:999px; padding:2px}
+  .qty button{width:38px; height:38px; border-radius:50%; border:0; background:var(--surface2); color:var(--ink); font-size:1.1rem; font-weight:800}
+  .qty b{min-width:28px; text-align:center}
+  .combo-item{display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:.93rem}
+  .combo-item:last-of-type{border-bottom:0}
+  .total-row{display:flex; justify-content:space-between; font-weight:800; padding-top:10px; font-size:1rem}
+  .save{color:var(--good); font-weight:700; font-size:.88rem}
+  /* chips + input */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px 4px; background:var(--surface)}
+  .chip{
+    min-height:40px; padding:8px 16px; border-radius:999px; font-weight:600; font-size:.92rem;
+    border:1.5px solid var(--teal); color:var(--teal); background:transparent;
+  }
+  .chip:hover{background:var(--surface2)}
+  .inputrow{
+    display:flex; gap:8px; align-items:center; padding:10px 12px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--surface);
+  }
+  .menubtn{
+    flex:0 0 auto; min-height:44px; padding:8px 14px; border-radius:999px; font-weight:700;
+    border:1.5px solid var(--line); background:var(--surface2); color:var(--ink);
+  }
+  .inputrow input{
+    flex:1; min-width:0; min-height:44px; border-radius:999px; border:1.5px solid var(--line);
+    background:var(--surface2); color:var(--ink); padding:8px 16px; font-size:1rem;
+  }
+  .send{
+    flex:0 0 auto; width:46px; height:46px; border-radius:50%; border:0;
+    background:var(--accent); color:var(--accent-ink); font-size:1.15rem; font-weight:800;
+  }
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr; gap:26px; padding:22px 16px 36px}
+    .phone{position:static; height:min(720px, calc(100dvh - 24px)); order:-1}
+    .pitch{order:0}
+    h1{font-size:1.75rem}
+    .chat-head{gap:9px; padding:12px}
+    .chat-head .name{font-size:.95rem}
+    .reset{padding:6px 10px; font-size:.82rem}
+  }
+</style>
+</head>
+<body>
+<main class="layout">
+  <section class="pitch">
+    <div class="kicker">Clothing Shop Chatbot</div>
+    <h1>အထည်ဆိုင်ရဲ့ <span class="hl">chatbot</span> က ဈေးဖြေရုံတင် မဟုတ်ဘူး</h1>
+    <p class="sub">Customer က size မေးတာ၊ ဈေးမေးတာ၊ stock မေးတာကနေ order ပိတ်တဲ့အထိ chat ထဲမှာပဲ ပြီးသွားမယ်။ ညာဘက်က demo ကို ကိုယ်တိုင် စမ်းကြည့်ပါ — အောက်က feature တွေကို နှိပ်ရင်လည်း chat ထဲမှာ တန်းစမ်းလို့ရတယ်။</p>
+
+    <div class="features" id="features">
+      <button class="feature" data-trigger="sizefinder">
+        <span class="num">1</span>
+        <span><b>Size Finder</b><span>အရပ်၊ ကိုယ်အလေးချိန် ရိုက်လိုက်ရင် ကိုက်တဲ့ size ကို ပြောပေးတယ်</span></span>
+        <span class="go">စမ်းမယ် →</span>
+      </button>
+      <button class="feature" data-trigger="outfit">
+        <span class="num">2</span>
+        <span><b>Outfit Match</b><span>သွားမယ့်နေရာနဲ့ budget အလိုက် အကျီ + ဘောင်းဘီ တွဲပေးတယ်</span></span>
+        <span class="go">စမ်းမယ် →</span>
+      </button>
+      <button class="feature" data-trigger="photo">
+        <span class="num">3</span>
+        <span><b>ပုံပို့ပြီး ရှာတာ</b><span>ကြိုက်တဲ့ အကျီပုံ ပို့လိုက်ရင် အရောင်နီးစပ်တဲ့ ဒီဇိုင်းတွေ ပြပေးတယ်</span></span>
+        <span class="go">စမ်းမယ် →</span>
+      </button>
+      <button class="feature" data-trigger="browse">
+        <span class="num">4</span>
+        <span><b>ဈေး + Stock + Order</b><span>အရောင်၊ size ရွေးပြီး chat ထဲမှာပဲ order ပိတ်လို့ရတယ်</span></span>
+        <span class="go">စမ်းမယ် →</span>
+      </button>
+      <button class="feature" data-trigger="preorder">
+        <span class="num">5</span>
+        <span><b>Pre-order</b><span>Stock ကုန်နေတဲ့ ဒီဇိုင်းကို ကြိုမှာထားရင် ပစ္စည်းရောက်တာနဲ့ အကြောင်းကြားမယ်</span></span>
+        <span class="go">စမ်းမယ် →</span>
+      </button>
+      <button class="feature" data-trigger="season">
+        <span class="num">6</span>
+        <span><b>ရာသီအလိုက် အကြံ</b><span>မိုးတွင်း၊ ဆောင်းတွင်း၊ နွေရာသီ အလိုက် ဝတ်ဖို့ သင့်တာ ရွေးပေးတယ်</span></span>
+        <span class="go">စမ်းမယ် →</span>
+      </button>
+    </div>
+
+    <div class="crm" aria-live="polite">
+      <div class="crm-head">
+        <h2>ဆိုင်ရှင် မြင်ရမယ့် CRM</h2>
+        <span class="pill" id="crmStatus">စောင့်နေဆဲ</span>
+      </div>
+      <dl class="crm-grid">
+        <div><dt>Customer အမည်</dt><dd id="crmName">—</dd></div>
+        <div><dt>ဖုန်းနံပါတ်</dt><dd id="crmPhone">—</dd></div>
+        <div><dt>စိတ်ဝင်စားတဲ့ ပစ္စည်း</dt><dd id="crmInterest">—</dd></div>
+        <div><dt>Size profile</dt><dd id="crmSize">—</dd></div>
+        <div><dt>Order</dt><dd id="crmOrder">—</dd></div>
+        <div><dt>စုစုပေါင်း</dt><dd id="crmTotal">—</dd></div>
+      </dl>
+    </div>
+    <p class="note">ဒါက နမူနာ ဆိုင်နဲ့ နမူနာ ဈေးနှုန်းတွေပါ။ ဆိုင်အစစ်အတွက် ဆိုရင် ဆိုင်ရဲ့ ပစ္စည်း၊ ဈေး၊ stock စာရင်းကို အစားထိုးလိုက်ရုံပဲ။ Chat ထဲမှာ ကိုယ်တိုင် စာရိုက်ပြီးလည်း မေးလို့ရတယ် — ဥပမာ “ပို့ခ ဘယ်လောက်လဲ”၊ “size ဘယ်လိုရွေးရမလဲ”။</p>
+  </section>
+
+  <section class="phone" id="phone" aria-label="Chatbot demo">
+    <div class="chat-head">
+      <div class="avatar" aria-hidden="true">S</div>
+      <div>
+        <div class="name">Style MM <span style="color:var(--muted);font-weight:600">(Demo ဆိုင်)</span></div>
+        <div class="status" id="status">● အခုပဲ reply ပြန်နေပါတယ်</div>
+      </div>
+      <button class="reset" id="resetBtn" type="button">အစက ပြန်စ</button>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="inputrow" id="inputForm">
+      <button class="menubtn" type="button" id="menuBtn">Menu</button>
+      <input id="textInput" type="text" autocomplete="off" placeholder="စာရိုက်ပြီး မေးပါ…" aria-label="စာရိုက်ပြီး မေးပါ" />
+      <button class="send" type="submit" aria-label="ပို့မယ်">↑</button>
+    </form>
+    <input type="file" id="photoInput" accept="image/*" hidden />
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  /* ---------------- catalog (sample shop data) ---------------- */
+  var PRODUCTS = [
+    {id:"tee",    name:"Oversized Graphic Tee", cat:"top",    type:"tee",     price:28500,
+     colors:[{n:"အနက်",hex:"#23272e"},{n:"အဖြူ",hex:"#f2f2ee"},{n:"သံလွင်စိမ်း",hex:"#6b7248"}],
+     stock:{S:6,M:9,L:4,XL:0}},
+    {id:"shirt",  name:"Linen Shirt",           cat:"top",    type:"shirt",   price:42000,
+     colors:[{n:"အဖြူ",hex:"#f4f1e8"},{n:"ကောင်းကင်ပြာ",hex:"#8fb8d8"},{n:"သဲရောင်",hex:"#d8c3a5"}],
+     stock:{S:3,M:7,L:5,XL:2}},
+    {id:"hoodie", name:"Zip Hoodie",            cat:"warm",   type:"hoodie",  price:55000,
+     colors:[{n:"မီးခိုးရင့်",hex:"#3a4149"},{n:"ဝိုင်နီရောင်",hex:"#6e2434"},{n:"နို့ရောင်",hex:"#e8ddcb"}],
+     stock:{S:0,M:5,L:6,XL:3}},
+    {id:"jacket", name:"Denim Jacket",          cat:"warm",   type:"jacket",  price:68000,
+     colors:[{n:"ဂျင်းပြာ",hex:"#33526e"},{n:"အနက်",hex:"#26292f"}],
+     stock:{S:2,M:4,L:0,XL:1}},
+    {id:"trousers",name:"Wide-leg Trousers",    cat:"bottom", type:"trousers",price:38500,
+     colors:[{n:"အနက်",hex:"#23272e"},{n:"ကာကီ",hex:"#b3a284"},{n:"မီးခိုး",hex:"#8a929c"}],
+     stock:{S:5,M:8,L:6,XL:2}},
+    {id:"cargo",  name:"Cargo Pants",           cat:"bottom", type:"cargo",   price:45000,
+     colors:[{n:"သံလွင်စိမ်း",hex:"#5c6444"},{n:"အနက်",hex:"#23272e"}],
+     stock:{S:4,M:0,L:5,XL:2}},
+    {id:"dress",  name:"Floral Midi Dress",     cat:"dress",  type:"dress",   price:52000,
+     colors:[{n:"နှင်းဆီရောင်",hex:"#c96f7b"},{n:"အစိမ်းနု",hex:"#9db89a"},{n:"နက်ပြာ",hex:"#2c3a5e"}],
+     stock:{S:3,M:5,L:2,XL:0}},
+    {id:"sweater",name:"Knit Sweater",          cat:"warm",   type:"sweater", price:49500,
+     colors:[{n:"ကုလားအုတ်ရောင်",hex:"#c19a6b"},{n:"ဝိုင်နီရောင်",hex:"#722f37"},{n:"မီးခိုး",hex:"#9aa1a9"}],
+     stock:{S:2,M:1,L:4,XL:2}},
+    {id:"shoes",  name:"Everyday Sneakers",     cat:"shoes",  type:"shoe",    price:75000,
+     colors:[{n:"အဖြူ",hex:"#f2f2ee"},{n:"အနက်",hex:"#23272e"}],
+     stock:{S:3,M:6,L:5,XL:2}}
+  ];
+  var CATS = [
+    {id:"top", label:"အကျီ"}, {id:"bottom", label:"ဘောင်းဘီ"},
+    {id:"dress", label:"ဂါဝန်"}, {id:"warm", label:"အနွေးထည် / Jacket"},
+    {id:"shoes", label:"ဖိနပ်"}, {id:"all", label:"အကုန်ပြပါ"}
+  ];
+  function byId(id){ for(var i=0;i<PRODUCTS.length;i++) if(PRODUCTS[i].id===id) return PRODUCTS[i]; return null; }
+  function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,",") + " ကျပ်"; }
+  function totalStock(p){ var t=0; for(var k in p.stock) t+=p.stock[k]; return t; }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+
+  /* ---------------- garment illustrations ---------------- */
+  function garment(type, hex){
+    var d = "rgba(0,0,0,.28)", l = "rgba(255,255,255,.35)", body = "";
+    if(type==="tee"){
+      body = '<path d="M72 28 L38 46 L54 78 L70 66 L70 136 L130 136 L130 66 L146 78 L162 46 L128 28 Q100 50 72 28 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M80 32 Q100 48 120 32" fill="none" stroke="'+d+'" stroke-width="2"/>'
+           + '<circle cx="100" cy="92" r="17" fill="none" stroke="'+l+'" stroke-width="3"/>';
+    } else if(type==="shirt"){
+      body = '<path d="M74 26 L44 40 L56 76 L70 68 L70 138 L130 138 L130 68 L144 76 L156 40 L126 26 L100 44 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M100 44 L100 138" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M74 26 L100 44 L88 24 Z M126 26 L100 44 L112 24 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<circle cx="100" cy="62" r="2.4" fill="'+d+'"/><circle cx="100" cy="82" r="2.4" fill="'+d+'"/><circle cx="100" cy="102" r="2.4" fill="'+d+'"/><circle cx="100" cy="122" r="2.4" fill="'+d+'"/>';
+    } else if(type==="hoodie"){
+      body = '<path d="M76 44 Q100 12 124 44 L138 54 L150 104 L132 108 L132 138 L68 138 L68 108 L50 104 L62 54 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M80 46 Q100 26 120 46 Q100 58 80 46 Z" fill="none" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M100 58 L100 138" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M78 116 L122 116 L116 136 L84 136 Z" fill="none" stroke="'+d+'" stroke-width="2"/>';
+    } else if(type==="jacket"){
+      body = '<path d="M72 28 L46 42 L56 108 L70 104 L70 138 L130 138 L130 104 L144 108 L154 42 L128 28 L100 46 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M100 46 L100 138" stroke="'+l+'" stroke-width="3"/>'
+           + '<rect x="78" y="66" width="16" height="14" fill="none" stroke="'+d+'" stroke-width="2"/>'
+           + '<rect x="106" y="66" width="16" height="14" fill="none" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M70 122 L130 122" stroke="'+d+'" stroke-width="2"/>';
+    } else if(type==="trousers" || type==="cargo"){
+      body = '<path d="M68 24 L132 24 L138 140 L112 140 L100 62 L88 140 L62 140 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M68 38 L132 38" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M100 38 L100 62" stroke="'+d+'" stroke-width="2"/>';
+      if(type==="cargo"){
+        body += '<rect x="64" y="86" width="20" height="24" rx="3" fill="none" stroke="'+d+'" stroke-width="2"/>'
+              + '<rect x="116" y="86" width="20" height="24" rx="3" fill="none" stroke="'+d+'" stroke-width="2"/>';
+      }
+    } else if(type==="dress"){
+      body = '<path d="M78 24 Q100 40 122 24 L116 66 L146 140 L54 140 L84 66 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M84 66 L116 66" stroke="'+d+'" stroke-width="2"/>'
+           + '<circle cx="86" cy="98" r="5" fill="'+l+'"/><circle cx="112" cy="112" r="5" fill="'+l+'"/><circle cx="100" cy="86" r="4" fill="'+l+'"/><circle cx="122" cy="128" r="4" fill="'+l+'"/>';
+    } else if(type==="sweater"){
+      body = '<path d="M74 30 L48 44 L58 112 L72 108 L72 138 L128 138 L128 108 L142 112 L152 44 L126 30 Q100 46 74 30 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M72 124 L128 124 M84 60 L84 124 M100 64 L100 124 M116 60 L116 124" stroke="'+d+'" stroke-width="1.6" opacity=".55"/>';
+    } else if(type==="shoe"){
+      body = '<path d="M26 116 L26 96 Q60 92 84 66 L98 52 Q108 64 124 76 Q156 92 174 98 L174 116 Z" fill="'+hex+'" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M22 116 L178 116 L178 128 L22 128 Z" fill="#ffffff" stroke="'+d+'" stroke-width="2"/>'
+           + '<path d="M92 66 L108 78 M102 58 L118 70" stroke="'+d+'" stroke-width="3"/>';
+    }
+    return '<svg viewBox="0 0 200 160" role="img" aria-hidden="true">'+body+'</svg>';
+  }
+
+  /* ---------------- state ---------------- */
+  var log = document.getElementById("log"), chipsEl = document.getElementById("chips"),
+      statusEl = document.getElementById("status"), input = document.getElementById("textInput");
+  var state, detailSeq = 0, details = {};
+  function freshState(){
+    return { step:"menu", temp:{}, cart:null, profile:{},
+             crm:{name:"",phone:"",interest:"",size:"",order:"",total:"",status:"စောင့်နေဆဲ",live:false} };
+  }
+  state = freshState();
+
+  function renderCRM(){
+    var c = state.crm;
+    document.getElementById("crmName").textContent = c.name || "—";
+    document.getElementById("crmPhone").textContent = c.phone || "—";
+    document.getElementById("crmInterest").textContent = c.interest || "—";
+    document.getElementById("crmSize").textContent = c.size || "—";
+    document.getElementById("crmOrder").textContent = c.order || "—";
+    document.getElementById("crmTotal").textContent = c.total || "—";
+    var pill = document.getElementById("crmStatus");
+    pill.textContent = c.status;
+    pill.className = "pill" + (c.live ? " live" : "");
+  }
+  function setCRM(patch){ for(var k in patch) state.crm[k]=patch[k]; renderCRM(); }
+
+  function scrollDown(){ log.scrollTop = log.scrollHeight; }
+  function addRow(html, me){
+    var row = document.createElement("div");
+    row.className = "row" + (me ? " me" : "");
+    row.innerHTML = html;
+    log.appendChild(row); scrollDown();
+    return row;
+  }
+  function userSay(text){ addRow('<div class="bubble">'+esc(text)+'</div>', true); }
+  function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var chain = Promise.resolve();
+  function botSay(text){
+    chain = chain.then(async function(){
+      statusEl.textContent = "စာရိုက်နေပါတယ်…";
+      var t = addRow('<div class="bubble typing"><i></i><i></i><i></i></div>');
+      await delay(Math.min(350 + text.length * 4, 800));
+      t.innerHTML = '<div class="bubble">'+esc(text)+'</div>';
+      statusEl.textContent = "● အခုပဲ reply ပြန်နေပါတယ်";
+      scrollDown();
+    });
+    return chain;
+  }
+  function botCard(html){
+    chain = chain.then(async function(){
+      statusEl.textContent = "စာရိုက်နေပါတယ်…";
+      var t = addRow('<div class="bubble typing"><i></i><i></i><i></i></div>');
+      await delay(650);
+      t.innerHTML = html;
+      statusEl.textContent = "● အခုပဲ reply ပြန်နေပါတယ်";
+      scrollDown();
+    });
+    return chain;
+  }
+  function setChips(list){
+    chipsEl.innerHTML = "";
+    (list||[]).forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = c.label;
+      b.addEventListener("click", function(){ chipsEl.innerHTML=""; userSay(c.label); handleChip(c); });
+      chipsEl.appendChild(b);
+    });
+    requestAnimationFrame(scrollDown);
+  }
+  function menuChips(){
+    return [
+      {label:"ပစ္စည်းတွေ ကြည့်မယ်", action:"browse"},
+      {label:"Size ရှာပေးပါ", action:"sizefinder"},
+      {label:"Outfit တွဲပေးပါ", action:"outfit"},
+      {label:"ပုံပို့ပြီး ရှာမယ်", action:"photo"},
+      {label:"ရာသီအလိုက် အကြံ", action:"season"},
+      {label:"Pre-order လုပ်မယ်", action:"preorder"}
+    ];
+  }
+  function backToMenu(msg){
+    state.step = "menu";
+    if(msg) botSay(msg);
+    chain.then(function(){ setChips(menuChips()); });
+  }
+
+  /* ---------------- product cards ---------------- */
+  function stockLine(p){
+    var t = totalStock(p);
+    if(t===0) return '<span class="stock-out">Stock ကုန်နေပါတယ်</span>';
+    if(t<=6) return '<span class="stock-low">နောက်ဆုံး '+t+' ထည်ပဲ ကျန်တော့တယ်</span>';
+    return '<span class="stock-ok">Stock ရှိပါတယ်</span>';
+  }
+  function productCard(p){
+    return '<div class="card"><div class="art">'+garment(p.type, p.colors[0].hex)+'</div>'
+      + '<div class="body"><h3>'+esc(p.name)+'</h3>'
+      + '<div class="price">'+fmt(p.price)+'</div>'
+      + '<div class="meta">အရောင်: '+p.colors.map(function(c){return c.n;}).join(" / ")+' · Size: S–XL</div>'
+      + '<div class="meta">'+stockLine(p)+'</div>'
+      + '<div class="actions"><button class="btn" data-act="detail" data-id="'+p.id+'">အရောင် / Size ရွေးမယ်</button></div>'
+      + '</div></div>';
+  }
+  function showProducts(list, intro){
+    if(intro) botSay(intro);
+    list.forEach(function(p){ botCard(productCard(p)); });
+    chain.then(function(){
+      setChips([{label:"အမျိုးအစား ပြောင်းကြည့်မယ်", action:"browse"},
+                {label:"Menu ပြန်သွားမယ်", action:"menu"}]);
+    });
+  }
+
+  function detailHTML(d){
+    var p = byId(d.pid), color = p.colors[d.color];
+    var sizes = ["S","M","L","XL"].map(function(s){
+      var out = p.stock[s]===0;
+      return '<button class="size" data-act="dsize" data-card="'+d.id+'" data-size="'+s+'" '
+        + 'aria-pressed="'+(d.size===s)+'" '+(out?"disabled":"")+'>'+s+'</button>';
+    }).join("");
+    var sw = p.colors.map(function(c,i){
+      return '<button class="sw" data-act="dcolor" data-card="'+d.id+'" data-i="'+i+'" '
+        + 'style="background:'+c.hex+'" aria-pressed="'+(d.color===i)+'" aria-label="'+esc(c.n)+'"></button>';
+    }).join("");
+    var stockNote = d.size
+      ? (p.stock[d.size]>0
+          ? '<span class="stock-ok">'+d.size+' size — '+p.stock[d.size]+' ထည် ကျန်ပါတယ်</span>'
+          : '<span class="stock-out">'+d.size+' size ကုန်နေပါတယ်</span>')
+      : '<span class="meta">Size ရွေးလိုက်ရင် stock ကို ပြပေးမယ်</span>';
+    return '<div class="art">'+garment(p.type, color.hex)+'</div>'
+      + '<div class="body"><h3>'+esc(p.name)+'</h3>'
+      + '<div class="price">'+fmt(p.price)+'</div>'
+      + '<div class="lbl">အရောင် — '+esc(color.n)+'</div><div class="swatches">'+sw+'</div>'
+      + '<div class="lbl">Size</div><div class="sizes">'+sizes+'</div>'
+      + '<div class="meta" style="margin-top:8px">'+stockNote+'</div>'
+      + '<div class="lbl">အရေအတွက်</div>'
+      + '<span class="qty"><button data-act="dqty" data-card="'+d.id+'" data-d="-1" aria-label="လျှော့မယ်">−</button>'
+      + '<b>'+d.qty+'</b>'
+      + '<button data-act="dqty" data-card="'+d.id+'" data-d="1" aria-label="တိုးမယ်">+</button></span>'
+      + '<div class="actions">'
+      + (d.size && p.stock[d.size]===0
+          ? '<button class="btn teal" data-act="dpreorder" data-card="'+d.id+'">ဒီ size ကို Pre-order လုပ်မယ်</button>'
+          : '<button class="btn" data-act="dorder" data-card="'+d.id+'">ဒါလေး မှာမယ်</button>')
+      + '</div></div>';
+  }
+  function showDetail(pid){
+    var p = byId(pid);
+    setCRM({interest:p.name, status:"စိတ်ဝင်စားနေဆဲ", live:true});
+    var d = {id:"d"+(++detailSeq), pid:pid, color:0, size:null, qty:1};
+    details[d.id] = d;
+    botSay(p.name+" — "+fmt(p.price)+" ပါ။ အရောင်နဲ့ size ရွေးလိုက်ပါနော်။");
+    botCard('<div class="card" id="'+d.id+'">'+detailHTML(d)+'</div>');
+    chain.then(function(){ setChips([{label:"တခြား ပစ္စည်း ကြည့်မယ်", action:"browse"},
+                                     {label:"Menu ပြန်သွားမယ်", action:"menu"}]); });
+  }
+  function refreshDetail(d){
+    var el = document.getElementById(d.id);
+    if(el){ el.innerHTML = detailHTML(d); }
+  }
+
+  /* ---------------- flows ---------------- */
+  function flowBrowse(){
+    state.step = "menu";
+    botSay("ဘယ် အမျိုးအစား ကြည့်ချင်လဲ ရွေးပေးပါနော်။");
+    chain.then(function(){
+      setChips(CATS.map(function(c){ return {label:c.label, action:"category", value:c.id}; }));
+    });
+  }
+  function flowCategory(catId){
+    var list = catId==="all" ? PRODUCTS.slice(0,6) : PRODUCTS.filter(function(p){return p.cat===catId;});
+    var label = CATS.filter(function(c){return c.id===catId;})[0].label;
+    showProducts(list, label+" ထဲက ဒါတွေ ရှိပါတယ် —");
+  }
+
+  function flowSizeFinder(){
+    state.step = "height"; state.temp = {};
+    botSay("Size ရှာပေးမယ်နော်။ အရပ်က ဘယ်လောက်လဲ? cm နဲ့ ရိုက်ထည့်ပါ — ဥပမာ 170");
+    chain.then(function(){
+      setChips([{label:"155 cm",action:"height",value:155},{label:"165 cm",action:"height",value:165},
+                {label:"175 cm",action:"height",value:175}]);
+    });
+  }
+  function askWeight(){
+    state.step = "weight";
+    botSay("ကိုယ်အလေးချိန်ကော ဘယ်လောက်လဲ? kg နဲ့ ရိုက်ထည့်ပါ — ဥပမာ 65");
+    chain.then(function(){
+      setChips([{label:"50 kg",action:"weight",value:50},{label:"60 kg",action:"weight",value:60},
+                {label:"70 kg",action:"weight",value:70}]);
+    });
+  }
+  function askFit(){
+    state.step = "fit";
+    botSay("ဘယ်လို ဝတ်ရတာ ကြိုက်လဲ?");
+    chain.then(function(){
+      setChips([{label:"ကြပ်ကြပ်",action:"fit",value:"tight"},
+                {label:"ပုံမှန်",action:"fit",value:"normal"},
+                {label:"ပွပွ",action:"fit",value:"loose"}]);
+    });
+  }
+  function recommendSize(h, w, fit){
+    var sizes = ["S","M","L","XL","XXL"], i;
+    if(w<50) i=0; else if(w<60) i=1; else if(w<72) i=2; else if(w<85) i=3; else i=4;
+    if(h>=178) i++; if(h<=158) i--;
+    if(fit==="loose") i++;
+    i = Math.max(0, Math.min(4, i));
+    return sizes[i];
+  }
+  function finishSizeFinder(fit){
+    var h = state.temp.height, w = state.temp.weight;
+    var size = recommendSize(h, w, fit);
+    var fitLabel = fit==="loose" ? "ပွပွ" : fit==="tight" ? "ကြပ်ကြပ်" : "ပုံမှန်";
+    state.profile = {height:h, weight:w, size:size};
+    setCRM({size:h+"cm / "+w+"kg → "+size, status:"Size profile ရပြီ", live:true});
+    state.step = "menu";
+    botSay("အရပ် "+h+"cm၊ "+w+"kg၊ "+fitLabel+" ဝတ်ချင်တယ်ဆိုရင် "+size+" size က အကိုက်ဆုံးပါပဲ။\n"
+         + "ဆိုင်က size chart နဲ့ တွက်ပေးတာမို့ ဆိုင်အလိုက် နည်းနည်းကွဲနိုင်ပါတယ်။");
+    chain.then(function(){
+      setChips([{label:size+" size ရှိတဲ့ အကျီတွေ ပြပါ", action:"size-products", value:size},
+                {label:"Menu ပြန်သွားမယ်", action:"menu"}]);
+    });
+  }
+
+  var COMBOS = {
+    office: {label:"ရုံးသွား", cheap:["shirt","trousers"], full:["shirt","trousers","shoes"]},
+    daily:  {label:"နေ့စဉ်",   cheap:["tee","cargo"],      full:["tee","cargo","shoes"]},
+    party:  {label:"ပွဲတက်",   cheap:["dress"],            full:["dress","jacket"]},
+    travel: {label:"ခရီးသွား", cheap:["hoodie","cargo"],   full:["hoodie","cargo","shoes"]}
+  };
+  function flowOutfit(){
+    state.step = "menu"; state.temp = {};
+    botSay("Outfit တွဲပေးမယ်နော်။ ဘယ်သွားဖို့ ဝတ်မှာလဲ?");
+    chain.then(function(){
+      setChips(Object.keys(COMBOS).map(function(k){
+        return {label:COMBOS[k].label, action:"occasion", value:k};
+      }));
+    });
+  }
+  function askBudget(occ){
+    state.temp.occasion = occ;
+    botSay("Budget က ဘယ်လောက်လောက် သုံးချင်လဲ?");
+    chain.then(function(){
+      setChips([{label:"၈ သောင်းအောက်",action:"budget",value:80000},
+                {label:"၁ သိန်းခွဲအောက်",action:"budget",value:150000},
+                {label:"ကန့်သတ်မရှိ",action:"budget",value:9999999}]);
+    });
+  }
+  function showCombo(budget){
+    var combo = COMBOS[state.temp.occasion];
+    var ids = combo.full, total = ids.reduce(function(s,id){return s+byId(id).price;},0);
+    if(total > budget){ ids = combo.cheap; total = ids.reduce(function(s,id){return s+byId(id).price;},0); }
+    var discount = Math.round(total * 0.1), final = total - discount;
+    state.temp.combo = ids;
+    setCRM({interest:combo.label+" outfit ("+ids.length+" မျိုး)", status:"Outfit ကြည့်နေဆဲ", live:true});
+    botSay(combo.label+" အတွက် ဒီ outfit လေး တွဲပေးထားပါတယ်။ တွဲဝယ်ရင် ၁၀% လျှော့ပေးမယ်နော်။");
+    var rows = ids.map(function(id){
+      var p = byId(id);
+      return '<div class="combo-item"><span>'+esc(p.name)+'</span><b>'+fmt(p.price)+'</b></div>';
+    }).join("");
+    botCard('<div class="card"><div class="body"><h3>'+combo.label+' Outfit</h3>'+rows
+      + '<div class="total-row"><span>စုစုပေါင်း</span><span>'+fmt(final)+'</span></div>'
+      + '<div class="save">တွဲဝယ်လျှော့ဈေး '+fmt(discount)+' သက်သာပါတယ်</div>'
+      + '<div class="actions"><button class="btn" data-act="combo-order">ဒီ outfit မှာမယ်</button></div>'
+      + '</div></div>');
+    chain.then(function(){
+      setChips([{label:"တခြား outfit တွဲပေးပါ", action:"outfit"},
+                {label:"Menu ပြန်သွားမယ်", action:"menu"}]);
+    });
+  }
+
+  function flowSeason(){
+    state.step = "menu";
+    botSay("ဘယ်ရာသီအတွက် ရွေးပေးရမလဲ?");
+    chain.then(function(){
+      setChips([{label:"မိုးတွင်း",action:"season-pick",value:"rain"},
+                {label:"ဆောင်းတွင်း",action:"season-pick",value:"cold"},
+                {label:"နွေရာသီ",action:"season-pick",value:"hot"}]);
+    });
+  }
+  function showSeason(s){
+    var map = {
+      rain:{t:"မိုးတွင်းအတွက် ဒါတွေ ရွေးထားပါတယ် —", ids:["jacket","cargo"]},
+      cold:{t:"ဆောင်းတွင်းအတွက် နွေးနွေးလေးတွေ —", ids:["hoodie","sweater"]},
+      hot:{t:"နွေရာသီအတွက် ပေါ့ပေါ့ပါးပါးတွေ —", ids:["shirt","tee"]}
+    }[s];
+    showProducts(map.ids.map(byId), map.t);
+  }
+
+  function flowPhoto(){
+    state.step = "menu";
+    botSay("ကြိုက်တဲ့ အကျီပုံလေး ပို့ပေးပါ။ ပုံထဲက အရောင်နဲ့ အနီးစပ်ဆုံး ဒီဇိုင်းတွေကို ဆိုင်မှာ ရှာပြပေးမယ်။");
+    chain.then(function(){
+      setChips([{label:"ပုံ ရွေးပြီး ပို့မယ်", action:"photo-upload"},
+                {label:"နမူနာ — အပြာရောင် အကျီ", action:"photo-sample", value:"#33526e"},
+                {label:"နမူနာ — အနီရောင် အကျီ", action:"photo-sample", value:"#a63a44"},
+                {label:"Menu ပြန်သွားမယ်", action:"menu"}]);
+    });
+  }
+  function hexRgb(hex){
+    return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+  }
+  function colorName(r,g,b){
+    var mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+    if(mx<45) return "အနက်ရောင်";
+    if(mn>215) return "အဖြူရောင်";
+    if(mx-mn<22) return "မီးခိုးရောင်";
+    var h;
+    if(mx===r) h=((g-b)/(mx-mn))*60; else if(mx===g) h=120+((b-r)/(mx-mn))*60; else h=240+((r-g)/(mx-mn))*60;
+    if(h<0) h+=360;
+    if(h<15||h>=345) return "အနီရောင်";
+    if(h<45) return "လိမ္မော်ရောင်";
+    if(h<70) return "အဝါရောင်";
+    if(h<165) return "အစိမ်းရောင်";
+    if(h<255) return "အပြာရောင်";
+    if(h<320) return "ခရမ်းရောင်";
+    return "ပန်းရောင်";
+  }
+  function matchByColor(rgb){
+    var scored = PRODUCTS.map(function(p){
+      var best = 1e9;
+      p.colors.forEach(function(c){
+        var q = hexRgb(c.hex);
+        var d = (rgb[0]-q[0])*(rgb[0]-q[0]) + (rgb[1]-q[1])*(rgb[1]-q[1]) + (rgb[2]-q[2])*(rgb[2]-q[2]);
+        if(d<best) best=d;
+      });
+      return {p:p, d:best};
+    }).sort(function(a,b){return a.d-b.d;});
+    return scored.slice(0,3).map(function(s){return s.p;});
+  }
+  function showColorMatches(rgb){
+    var name = colorName(rgb[0],rgb[1],rgb[2]);
+    showProducts(matchByColor(rgb),
+      "ပုံထဲမှာ "+name+" အဓိက ပါတာတွေ့တယ်။ ဆိုင်မှာ အရောင်အနီးစပ်ဆုံး ဒီဇိုင်းတွေက ဒါတွေပါ —");
+  }
+
+  function flowPreorder(){
+    state.step = "menu";
+    var list = PRODUCTS.filter(function(p){
+      return ["S","M","L","XL"].some(function(s){return p.stock[s]===0;});
+    });
+    botSay("Stock ကုန်နေတဲ့ size ရှိတဲ့ ဒီဇိုင်းတွေပါ။ Pre-order လုပ်ချင်တာ ရွေးပေးပါနော်။");
+    list.forEach(function(p){
+      var out = ["S","M","L","XL"].filter(function(s){return p.stock[s]===0;}).join(", ");
+      botCard('<div class="card"><div class="art">'+garment(p.type,p.colors[0].hex)+'</div>'
+        + '<div class="body"><h3>'+esc(p.name)+'</h3><div class="price">'+fmt(p.price)+'</div>'
+        + '<div class="meta"><span class="stock-out">'+out+' size ကုန်နေပါတယ်</span></div>'
+        + '<div class="actions"><button class="btn teal" data-act="preorder-start" data-id="'+p.id+'">Pre-order လုပ်မယ်</button></div>'
+        + '</div></div>');
+    });
+    chain.then(function(){ setChips([{label:"Menu ပြန်သွားမယ်", action:"menu"}]); });
+  }
+  function startPreorder(pid, size){
+    state.temp.preorder = {pid:pid, size:size||null};
+    state.step = "preorder-phone";
+    setCRM({interest:byId(pid).name+" (Pre-order)", status:"Pre-order လုပ်နေဆဲ", live:true});
+    botSay(byId(pid).name+(size?" "+size+" size":"")+" ကို pre-order မှတ်ထားပေးမယ်နော်။ ပစ္စည်းရောက်ရင် အကြောင်းကြားဖို့ ဖုန်းနံပါတ် ရိုက်ထည့်ပေးပါ။");
+    chain.then(function(){ setChips([]); input.focus(); });
+  }
+
+  /* ---------------- order flow ---------------- */
+  function cartTotal(){
+    if(!state.cart) return 0;
+    var sub = state.cart.items.reduce(function(s,it){ return s + byId(it.pid).price * it.qty; }, 0);
+    var disc = state.cart.bundle ? Math.round(sub*0.1) : 0;
+    return {sub:sub, disc:disc, fee:state.cart.fee||0, total:sub-disc+(state.cart.fee||0)};
+  }
+  function cartLabel(){
+    return state.cart.items.map(function(it){
+      var p = byId(it.pid);
+      return p.name+" ("+p.colors[it.color].n+", "+it.size+") × "+it.qty;
+    }).join(" + ");
+  }
+  function startOrder(){
+    state.step = "order-name";
+    setCRM({interest:cartLabel(), order:cartLabel(), status:"Order တင်နေဆဲ", live:true});
+    botSay("မှာယူဖို့ အမည်လေး ရိုက်ထည့်ပေးပါနော်။");
+    chain.then(function(){ setChips([]); input.focus(); });
+  }
+  function askPhone(){
+    state.step = "order-phone";
+    botSay("ဖုန်းနံပါတ် ရိုက်ထည့်ပေးပါ — ဥပမာ 09xxxxxxxxx");
+  }
+  function askCity(){
+    state.step = "order-city";
+    botSay("ဘယ်မြို့ကို ပို့ပေးရမလဲ?");
+    chain.then(function(){
+      setChips([{label:"ရန်ကုန်",action:"city",value:"ရန်ကုန်",fee:2500},
+                {label:"မန္တလေး",action:"city",value:"မန္တလေး",fee:3500},
+                {label:"အခြားမြို့",action:"city",value:"အခြားမြို့",fee:4500}]);
+    });
+  }
+  function askAddress(){
+    state.step = "order-address";
+    botSay("ပို့ရမယ့် လိပ်စာလေး ရိုက်ထည့်ပေးပါ။");
+    chain.then(function(){ setChips([]); input.focus(); });
+  }
+  function askPayment(){
+    state.step = "order-payment";
+    botSay("ငွေပေးချေမှုက ဘယ်လိုလုပ်ချင်လဲ?");
+    chain.then(function(){
+      setChips([{label:"ပစ္စည်းရောက်မှ ငွေချေ (COD)",action:"payment",value:"COD"},
+                {label:"KPay",action:"payment",value:"KPay"},
+                {label:"Wave Money",action:"payment",value:"Wave Money"}]);
+    });
+  }
+  function showSummary(){
+    state.step = "order-confirm";
+    var t = cartTotal(), c = state.temp.customer;
+    var rows = state.cart.items.map(function(it){
+      var p = byId(it.pid);
+      return '<div class="combo-item"><span>'+esc(p.name)+' ('+esc(p.colors[it.color].n)+', '+it.size+') × '+it.qty+'</span><b>'+fmt(p.price*it.qty)+'</b></div>';
+    }).join("");
+    botSay("Order အကျဉ်းချုပ်လေး စစ်ပေးပါနော် —");
+    botCard('<div class="card"><div class="body"><h3>Order အကျဉ်းချုပ်</h3>'+rows
+      + (t.disc ? '<div class="combo-item"><span>တွဲဝယ်လျှော့ဈေး</span><b class="save">−'+fmt(t.disc)+'</b></div>' : '')
+      + '<div class="combo-item"><span>ပို့ခ ('+esc(c.city)+')</span><b>'+fmt(t.fee)+'</b></div>'
+      + '<div class="total-row"><span>စုစုပေါင်း</span><span>'+fmt(t.total)+'</span></div>'
+      + '<div class="meta" style="margin-top:10px">'+esc(c.name)+' · '+esc(c.phone)+'<br>'+esc(c.address)+'<br>ငွေပေးချေမှု: '+esc(c.payment)+'</div>'
+      + '</div></div>');
+    chain.then(function(){
+      setChips([{label:"အတည်ပြုမယ်",action:"confirm-order"},
+                {label:"ဖျက်သိမ်းမယ်",action:"cancel-order"}]);
+    });
+  }
+  function confirmOrder(){
+    var t = cartTotal(), c = state.temp.customer;
+    var code = "ORD-" + Math.floor(1000 + Math.random()*9000);
+    setCRM({order:code+" — "+cartLabel(), total:fmt(t.total), status:"Order အတည်ပြုပြီး", live:true});
+    state.step = "menu";
+    botSay("Order အတည်ပြုပြီးပါပြီ။ Order နံပါတ်က "+code+" ပါ။\n"
+      + (c.payment==="COD"
+          ? "ပစ္စည်းရောက်မှ "+fmt(t.total)+" ပေးချေလိုက်ပါနော်။"
+          : c.payment+" နံပါတ်ကို ဆိုင်က ဒီ chat ထဲကနေပဲ ပို့ပေးပါလိမ့်မယ်။")
+      + "\nပို့ခါနီးရင် ဒီ chat ကနေပဲ အကြောင်းကြားပေးမယ်နော်။ ကျေးဇူးတင်ပါတယ်။");
+    state.cart = null;
+    chain.then(function(){ setChips(menuChips()); });
+  }
+
+  /* ---------------- chip + text handling ---------------- */
+  function handleChip(c){
+    switch(c.action){
+      case "menu": backToMenu("ဘာကူညီပေးရမလဲ ရွေးပေးပါနော်။"); break;
+      case "browse": flowBrowse(); break;
+      case "category": flowCategory(c.value); break;
+      case "sizefinder": flowSizeFinder(); break;
+      case "height": state.temp.height = c.value; askWeight(); break;
+      case "weight": state.temp.weight = c.value; askFit(); break;
+      case "fit": finishSizeFinder(c.value); break;
+      case "size-products": {
+        var list = PRODUCTS.filter(function(p){ return p.cat!=="shoes" && p.stock[c.value]>0; }).slice(0,3);
+        showProducts(list, c.value+" size stock ရှိတဲ့ အကျီတွေပါ —");
+        break;
+      }
+      case "outfit": flowOutfit(); break;
+      case "occasion": askBudget(c.value); break;
+      case "budget": showCombo(c.value); break;
+      case "season": flowSeason(); break;
+      case "season-pick": showSeason(c.value); break;
+      case "photo": flowPhoto(); break;
+      case "photo-upload":
+        document.getElementById("photoInput").click();
+        botSay("ပုံရွေးလိုက်ပါနော် — ပုံက ဒီ tab ထဲမှာပဲ စစ်တာပါ။");
+        break;
+      case "photo-sample": showColorMatches(hexRgb(c.value)); break;
+      case "preorder": flowPreorder(); break;
+      case "city":
+        state.temp.customer.city = c.value; state.cart.fee = c.fee; askAddress(); break;
+      case "payment": state.temp.customer.payment = c.value; showSummary(); break;
+      case "confirm-order": confirmOrder(); break;
+      case "cancel-order":
+        state.cart = null;
+        setCRM({status:"Order ဖျက်သိမ်းထား", order:"—", total:"—"});
+        backToMenu("Order ကို ဖျက်သိမ်းလိုက်ပါပြီ။ တခြား ဘာကြည့်ချင်သေးလဲ?");
+        break;
+      case "combo-size": {
+        var size = c.value;
+        state.cart = { bundle:true, fee:0, items: state.temp.combo.map(function(id){
+          return {pid:id, color:0, size:size, qty:1};
+        })};
+        startOrder();
+        break;
+      }
+    }
+  }
+
+  function validPhone(s){
+    var d = s.replace(/[\s-]/g,"");
+    return /^(\+?95|0)9\d{7,9}$/.test(d);
+  }
+  function handleText(raw){
+    var text = raw.trim(); if(!text) return;
+    var num = parseFloat(text.replace(/[^0-9.]/g,""));
+    switch(state.step){
+      case "height": {
+        var h = num;
+        if(h>0 && h<3) h = Math.round(h*100);
+        else if(h>=4 && h<=7.5) h = Math.round(h*30.48);
+        else h = Math.round(h);
+        if(h>=120 && h<=215){ state.temp.height=h; askWeight(); }
+        else botSay("အရပ်ကို cm နဲ့ ရိုက်ထည့်ပေးပါနော် — ဥပမာ 170");
+        return;
+      }
+      case "weight": {
+        var w = Math.round(num);
+        if(w>=30 && w<=160){ state.temp.weight=w; askFit(); }
+        else botSay("ကိုယ်အလေးချိန်ကို kg နဲ့ ရိုက်ထည့်ပေးပါနော် — ဥပမာ 65");
+        return;
+      }
+      case "order-name":
+        state.temp.customer = {name:text};
+        setCRM({name:text});
+        askPhone(); return;
+      case "order-phone":
+        if(validPhone(text)){ state.temp.customer.phone=text; setCRM({phone:text}); askCity(); }
+        else botSay("ဖုန်းနံပါတ် မမှန်သေးဘူး ထင်တယ်။ 09 နဲ့ စတဲ့ နံပါတ် ရိုက်ထည့်ပေးပါနော်။");
+        return;
+      case "order-address":
+        state.temp.customer.address = text; askPayment(); return;
+      case "preorder-phone":
+        if(validPhone(text)){
+          var pre = state.temp.preorder;
+          setCRM({phone:text, status:"Pre-order မှတ်ထားပြီး",
+                  order:"Pre-order — "+byId(pre.pid).name+(pre.size?" ("+pre.size+")":"")});
+          backToMenu("Pre-order မှတ်ထားလိုက်ပါပြီ။ ပစ္စည်းရောက်တာနဲ့ "+text+" ကို အကြောင်းကြားပေးမယ်နော်။");
+        } else botSay("ဖုန်းနံပါတ် မမှန်သေးဘူး ထင်တယ်။ 09 နဲ့ စတဲ့ နံပါတ် ရိုက်ထည့်ပေးပါနော်။");
+        return;
+    }
+    /* free-text FAQ / keywords */
+    var t = text.toLowerCase();
+    function has(){ for(var i=0;i<arguments.length;i++) if(t.indexOf(arguments[i])>-1) return true; return false; }
+    if(has("size","ဆိုဒ်","အရပ်")){ flowSizeFinder(); }
+    else if(has("outfit","တွဲ","ဝတ်စုံ")){ flowOutfit(); }
+    else if(has("pre-order","preorder","ကြိုမှာ")){ flowPreorder(); }
+    else if(has("ပုံ","photo")){ flowPhoto(); }
+    else if(has("ရာသီ","မိုးတွင်း","ဆောင်းတွင်း","နွေ")){ flowSeason(); }
+    else if(has("ပို့ခ","delivery","ပို့")) {
+      backToMenu("ပို့ခက ရန်ကုန် "+fmt(2500)+"၊ မန္တလေး "+fmt(3500)+"၊ အခြားမြို့ "+fmt(4500)+" ပါ။ Order တင်ရင် စုစုပေါင်းထဲ တခါတည်း တွက်ပြပေးမယ်နော်။");
+    }
+    else if(has("ဈေး","price","ဘယ်လောက်")) {
+      flowBrowse();
+    }
+    else if(has("stock","ရှိ","ကုန်")) { flowBrowse(); }
+    else if(has("လိပ်စာ","ဆိုင်","address")) {
+      backToMenu("ဒါက demo ဆိုင်မို့ လိပ်စာ အစစ် မရှိသေးပါဘူး။ ဆိုင်အစစ်မှာဆို လိပ်စာနဲ့ မြေပုံ link ကို ဒီနေရာမှာ ပြပေးမယ်။");
+    }
+    else if(has("ဖွင့်","အချိန်","hour")) {
+      backToMenu("Chatbot ကတော့ ၂၄ နာရီ reply ပြန်ပါတယ်။ ဆိုင်ဖွင့်ချိန်က မနက် ၉ နာရီကနေ ည ၈ နာရီအထိပါ (demo)။");
+    }
+    else if(has("လဲ","exchange","ပြန်")) {
+      backToMenu("Size မကိုက်ရင် ပစ္စည်းရောက်ပြီး ၃ ရက်အတွင်း size လဲလို့ရပါတယ် (demo ဆိုင် မူဝါဒ)။");
+    }
+    else if(has("kpay","wave","ငွေ","pay")) {
+      backToMenu("ငွေပေးချေမှုက ပစ္စည်းရောက်မှ ငွေချေ (COD)၊ KPay၊ Wave Money သုံးမျိုးလုံး ရပါတယ်။");
+    }
+    else if(has("ဟိုင်း","မင်္ဂလာ","hello","hi","hey")) {
+      backToMenu("မင်္ဂလာပါ။ ဘာကူညီပေးရမလဲ ရွေးပေးပါနော်။");
+    }
+    else {
+      backToMenu("အဲဒါကို သေချာ မနားလည်သေးဘူး။ အောက်က menu ကနေ ရွေးပေးပါ၊ ဒါမှမဟုတ် “ပို့ခ ဘယ်လောက်လဲ” လို မေးကြည့်ပါနော်။");
+    }
+  }
+
+  /* ---------------- card button delegation ---------------- */
+  log.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var act = btn.getAttribute("data-act");
+    if(["detail","preorder-start","combo-order","dorder","dpreorder"].indexOf(act)>-1) chipsEl.innerHTML = "";
+    if(act==="detail"){ userSay(byId(btn.getAttribute("data-id")).name+" ကြည့်မယ်"); showDetail(btn.getAttribute("data-id")); }
+    else if(act==="preorder-start"){ userSay("Pre-order လုပ်မယ်"); startPreorder(btn.getAttribute("data-id"), null); }
+    else if(act==="combo-order"){
+      userSay("ဒီ outfit မှာမယ်");
+      botSay("Size ဘယ်လောက် ယူမလဲ? Outfit ထဲက ပစ္စည်းတွေကို အဲဒီ size အတိုင်း မှတ်ပေးမယ်နော်။");
+      chain.then(function(){
+        setChips(["S","M","L","XL"].map(function(s){ return {label:s+" size", action:"combo-size", value:s}; }));
+      });
+    }
+    else {
+      var d = details[btn.getAttribute("data-card")];
+      if(!d) return;
+      if(act==="dcolor"){ d.color = parseInt(btn.getAttribute("data-i"),10); refreshDetail(d); }
+      else if(act==="dsize"){ d.size = btn.getAttribute("data-size"); refreshDetail(d); }
+      else if(act==="dqty"){
+        d.qty = Math.max(1, Math.min(9, d.qty + parseInt(btn.getAttribute("data-d"),10)));
+        refreshDetail(d);
+      }
+      else if(act==="dorder"){
+        if(!d.size){ botSay("Size အရင် ရွေးပေးပါနော်။"); return; }
+        var p = byId(d.pid);
+        userSay(p.name+" ("+p.colors[d.color].n+", "+d.size+") × "+d.qty+" မှာမယ်");
+        state.cart = {bundle:false, fee:0, items:[{pid:d.pid, color:d.color, size:d.size, qty:d.qty}]};
+        startOrder();
+      }
+      else if(act==="dpreorder"){
+        userSay("Pre-order လုပ်မယ်");
+        startPreorder(d.pid, d.size);
+      }
+    }
+  });
+
+  /* ---------------- photo upload: average-colour match, in-browser only ---------------- */
+  document.getElementById("photoInput").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var url = reader.result;
+      addRow('<div class="bubble"><img alt="ပို့လိုက်တဲ့ အကျီပုံ" src="'+url+'"></div>', true);
+      var img = new Image();
+      img.onload = function(){
+        var cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+        var ctx = cv.getContext("2d");
+        ctx.drawImage(img, 0, 0, 48, 48);
+        var data;
+        try { data = ctx.getImageData(0,0,48,48).data; }
+        catch(err){ botSay("ပုံကို ဖတ်လို့ မရဘူး ဖြစ်နေတယ်။ တခြားပုံ ထပ်ပို့ကြည့်ပါနော်။"); return; }
+        var r=0,g=0,b=0,n=0, r2=0,g2=0,b2=0,n2=0;
+        for(var i=0;i<data.length;i+=4){
+          var R=data[i],G=data[i+1],B=data[i+2];
+          r2+=R; g2+=G; b2+=B; n2++;
+          if(!(R>238&&G>238&&B>238) && !(R<14&&G<14&&B<14)){ r+=R; g+=G; b+=B; n++; }
+        }
+        var rgb = n>40 ? [r/n,g/n,b/n] : [r2/n2,g2/n2,b2/n2];
+        showColorMatches(rgb);
+      };
+      img.src = url;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* ---------------- wiring ---------------- */
+  document.getElementById("inputForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = input.value; if(!v.trim()) return;
+    input.value = "";
+    chipsEl.innerHTML = "";
+    userSay(v);
+    handleText(v);
+  });
+  document.getElementById("menuBtn").addEventListener("click", function(){
+    backToMenu("ဘာကူညီပေးရမလဲ ရွေးပေးပါနော်။");
+  });
+  function trigger(name){
+    chipsEl.innerHTML = "";
+    document.getElementById("phone").scrollIntoView({behavior:"smooth", block:"start"});
+    if(name==="sizefinder"){ userSay("Size ရှာပေးပါ"); flowSizeFinder(); }
+    else if(name==="outfit"){ userSay("Outfit တွဲပေးပါ"); flowOutfit(); }
+    else if(name==="photo"){ userSay("ပုံပို့ပြီး ရှာမယ်"); flowPhoto(); }
+    else if(name==="browse"){ userSay("ပစ္စည်းတွေ ကြည့်မယ်"); flowBrowse(); }
+    else if(name==="preorder"){ userSay("Pre-order လုပ်မယ်"); flowPreorder(); }
+    else if(name==="season"){ userSay("ရာသီအလိုက် အကြံ"); flowSeason(); }
+  }
+  document.getElementById("features").addEventListener("click", function(e){
+    var b = e.target.closest("[data-trigger]");
+    if(b) trigger(b.getAttribute("data-trigger"));
+  });
+  function greet(){
+    botSay("မင်္ဂလာပါ။ Style MM က ကြိုဆိုပါတယ်။");
+    botSay("Size ရှာတာ၊ outfit တွဲတာ၊ ဈေးနဲ့ stock မေးတာကနေ order တင်တာအထိ ဒီ chat ထဲမှာပဲ လုပ်လို့ရပါတယ်။ ဘာကူညီပေးရမလဲ?");
+    chain.then(function(){ setChips(menuChips()); });
+  }
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    state = freshState(); details = {}; chain = Promise.resolve();
+    log.innerHTML = ""; renderCRM(); greet();
+  });
+
+  renderCRM();
+  greet();
+})();
+</script>
+</body>
+</html>
